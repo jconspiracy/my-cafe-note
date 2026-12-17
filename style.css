@@ -1,0 +1,163 @@
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #eef3fb;
+  color: #333;
+}
+
+main {
+  max-width: 640px;
+  margin: 40px auto;
+  padding: 32px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+h1 {
+  margin-top: 0;
+  color: #1e5bb8;
+  text-align: center;
+}
+
+h2 {
+  margin: 32px 0 12px;
+  font-size: 1.1rem;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #eef3fb;
+}
+
+/* 추가 폼 */
+.cafe-form {
+  display: grid;
+  gap: 12px;
+}
+
+.cafe-form label {
+  display: block;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.cafe-form input,
+.cafe-form select {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  font-size: 1rem;
+  border: 2px solid #c8d6ee;
+  border-radius: 8px;
+}
+
+button {
+  padding: 12px 18px;
+  font-size: 1rem;
+  color: white;
+  background: #1e5bb8;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #17488f;
+}
+
+.form-error {
+  min-height: 1.2em;
+  margin: 8px 0 0;
+  color: #c62f2f;
+}
+
+/* 목록과 안내 문구 */
+.cafe-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.empty-message {
+  color: #999;
+  text-align: center;
+}
+
+.cafe-item {
+  padding: 12px 4px;
+  border-bottom: 1px solid #e3eaf6;
+  overflow-wrap: anywhere; /* 긴 글자도 상자 밖으로 안 나가게 */
+}
+
+.stars {
+  color: #f0a500;
+}
+
+.cafe-address {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  color: #777;
+}
+
+/* 왼쪽은 카페 정보, 오른쪽 끝은 ✕ 버튼 */
+.cafe-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.delete-button {
+  padding: 4px 10px;
+  color: #999;
+  background: transparent;
+}
+
+.delete-button:hover {
+  color: white;
+  background: #d64545;
+}
+
+/* 추천 3곳 카드 */
+.top-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.top-card {
+  padding: 12px;
+  background: #f6f9ff;
+  border: 1px solid #dbe5f6;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.top-photo {
+  height: 120px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.top-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* 사진 비율을 지키며 상자를 채운다 */
+}
+
+.photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #999;
+  background: #e3eaf6;
+}
+
+.top-card a {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: #1e5bb8;
+}
