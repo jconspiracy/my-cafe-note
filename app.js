@@ -1,4 +1,4 @@
-// 규칙 함수(makeCafe, topCafes 등)는 cafes.js에 있다.
+// 규칙 함수(makeCafe, topCafes 등)는 cafes.js, 서버 데이터 변환은 store.js에 있다.
 
 const form = document.querySelector('#cafe-form');
 const nameInput = document.querySelector('#name');
@@ -6,53 +6,53 @@ const addressInput = document.querySelector('#address');
 const placeUrlInput = document.querySelector('#place-url');
 const photoUrlInput = document.querySelector('#photo-url');
 const ratingSelect = document.querySelector('#rating');
+const submitButton = form.querySelector('button[type="submit"]');
 const formError = document.querySelector('#form-error');
 const cafeList = document.querySelector('#cafe-list');
 const listEmpty = document.querySelector('#list-empty');
 const topList = document.querySelector('#top-list');
 const topEmpty = document.querySelector('#top-empty');
+const loadStatus = document.querySelector('#load-status');
 
-// localStorage: 브라우저 안의 작은 저장 공간. 새로고침해도 남는다
-const STORAGE_KEY = 'my-cafe-note-cafes';
+// 한 번에 받아 올 카페 수 (서버 규칙의 한도 50과 같다)
+const LOAD_LIMIT = 50;
 
-// 저장해 둔 카페를 불러온다
-// 저장된 내용이 망가졌거나 이상한 값이 섞여 있어도 앱이 멈추지 않게 한다
-function loadCafes() {
+// 서버에 연결한다 (설정값은 firebase-config.js)
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// 화면에 보여 줄 카페 목록. 서버에서 받아 와서 채운다
+let cafes = [];
+
+// 서버에서 최근 카페 50개를 받아 와서 화면을 다시 그린다
+async function loadCafes() {
+  loadStatus.className = 'load-status';
+  loadStatus.textContent = '불러오는 중...';
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!Array.isArray(saved)) {
-      return []; // 처음 열었거나(null) 모양이 틀리면 빈 목록으로 시작
-    }
-
-    // 불러온 카페도 규칙 검사를 다시 거친다. 통과하지 못한 것은 건너뛴다
-    const cafes = [];
-    for (const item of saved) {
-      try {
-        cafes.push(makeCafe(item, item.id));
-      } catch {
-        // 규칙에 맞지 않는 카페는 버린다
+    const snapshot = await db
+      .collection('cafes')
+      .orderBy('createdAt', 'desc')
+      .limit(LOAD_LIMIT)
+      .get();
+    // 받은 문서는 믿지 않고 다시 검사한다. 맞지 않는 문서는 버려진다
+    // 수정할 때 어느 문서인지 알 수 있게, 서버의 문서 번호(docId)를 카페에 붙여 둔다
+    cafes = [];
+    for (const doc of snapshot.docs) {
+      const cafe = cafeFromDoc(doc.data());
+      if (cafe !== null) {
+        cafe.docId = doc.id;
+        cafes.push(cafe);
       }
     }
-    return cafes;
-  } catch {
-    return []; // JSON이 망가져서 읽을 수 없을 때
+    loadStatus.textContent = '';
+    render();
+  } catch (error) {
+    // 인터넷이 끊겼거나, 규칙에 막혔거나, 무료 한도를 넘었을 때
+    console.error(error);
+    loadStatus.className = 'load-status error';
+    loadStatus.textContent = '카페 목록을 불러오지 못했어요. 잠시 뒤 새로고침해 보세요.';
   }
 }
-
-// 지금 목록을 글자(JSON)로 바꿔서 저장한다
-// 저장이 막히면(시크릿 모드, 저장 공간 부족 등) 앱은 멈추지 않고 이유만 알려 준다
-function saveCafes() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cafes));
-  } catch {
-    formError.textContent =
-      '저장하지 못했어요. 지금 화면에는 보이지만 새로고침하면 사라져요.';
-  }
-}
-
-// 기록한 카페 목록. 화면은 항상 이 배열대로 그린다
-// 저장된 목록이 있으면 불러오고, 없으면 빈 목록으로 시작한다
-const cafes = loadCafes();
 
 // 배열 내용을 화면에 다시 그린다
 function renderList() {
@@ -73,18 +73,17 @@ function renderList() {
     address.className = 'cafe-address';
     address.textContent = cafe.address || '주소 없음';
 
-    // 왼쪽: 카페 정보, 오른쪽 끝: 삭제 버튼
     const info = document.createElement('div');
     info.append(title, ' ', stars, address);
 
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.className = 'delete-button';
-    deleteButton.textContent = '✕';
-    deleteButton.setAttribute('aria-label', `${cafe.name} 삭제`); // 화면 읽기 프로그램용 설명
-    deleteButton.addEventListener('click', () => deleteCafe(cafe.id));
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'edit-button';
+    editButton.textContent = '수정';
+    editButton.setAttribute('aria-label', `${cafe.name} 수정`);
+    editButton.addEventListener('click', () => startEdit(cafe));
 
-    item.append(info, deleteButton);
+    item.append(info, editButton);
     cafeList.appendChild(item);
   }
 
@@ -156,22 +155,54 @@ function render() {
   renderList();
 }
 
-// id가 같은 카페 하나를 배열에서 빼고, 저장하고, 화면을 다시 그린다
-function deleteCafe(id) {
-  const index = cafes.findIndex((cafe) => cafe.id === id);
-  if (index === -1) {
-    return;
-  }
-  cafes.splice(index, 1);
-  saveCafes();
-  render();
+// 서버에 저장하는 동안 버튼을 잠가서, 연달아 눌러 같은 카페가 여러 번 올라가는 것을 막는다
+let saving = false;
+
+// 수정 중인 카페의 서버 문서 번호. null이면 "새 카페 추가" 모드다
+let editingDocId = null;
+const formTitle = document.querySelector('#form-title');
+const cancelButton = document.querySelector('#cancel-edit');
+
+// 폼을 "수정 모드"로 바꾸고 고칠 카페의 값을 채운다
+function startEdit(cafe) {
+  editingDocId = cafe.docId;
+  nameInput.value = cafe.name;
+  addressInput.value = cafe.address;
+  placeUrlInput.value = cafe.placeUrl;
+  photoUrlInput.value = cafe.photoUrl;
+  ratingSelect.value = String(cafe.rating);
+  formTitle.textContent = '카페 수정';
+  submitButton.textContent = '수정 저장';
+  cancelButton.hidden = false;
+  formError.textContent = '';
+  form.scrollIntoView({ behavior: 'smooth' });
+  nameInput.focus();
 }
 
-form.addEventListener('submit', (event) => {
-  event.preventDefault(); // 페이지가 새로고침되지 않게 한다
+// 폼을 "새 카페 추가" 모드로 되돌리고 입력을 비운다
+function endEdit() {
+  editingDocId = null;
+  form.reset();
+  formTitle.textContent = '카페 추가';
+  submitButton.textContent = '추가';
+  cancelButton.hidden = true;
+}
 
+cancelButton.addEventListener('click', () => {
+  endEdit();
+  formError.textContent = '';
+});
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault(); // 페이지가 새로고침되지 않게 한다
+  if (saving) {
+    return;
+  }
+
+  let doc;
   try {
     // 검사와 카페 만들기는 cafes.js가 한다. 잘못된 값이면 오류를 던진다
+    // id는 서버에 보내지 않아서 아무 숫자(0)를 넣는다
     const cafe = makeCafe(
       {
         name: nameInput.value,
@@ -180,20 +211,43 @@ form.addEventListener('submit', (event) => {
         photoUrl: photoUrlInput.value,
         rating: ratingSelect.value,
       },
-      Date.now(),
+      0,
     );
-
-    formError.textContent = ''; // 지난 안내를 지운다 (저장이 실패하면 아래에서 다시 채워진다)
-    cafes.push(cafe);
-    saveCafes();
-    render();
-
-    form.reset();
-    nameInput.focus();
+    // createdAt은 서버가 정한 시각이 들어가게 표시만 해 둔다 (내 컴퓨터 시계를 믿지 않는다)
+    doc = cafeToDoc(cafe, firebase.firestore.FieldValue.serverTimestamp());
   } catch (error) {
     // 입력한 값은 그대로 두고, 무엇이 문제인지만 알려 준다
     formError.textContent = error.message;
+    return;
+  }
+
+  saving = true;
+  submitButton.disabled = true;
+  formError.textContent = '저장하는 중...';
+  try {
+    if (editingDocId === null) {
+      await db.collection('cafes').add(doc);
+    } else {
+      // 수정할 때는 올린 시각(createdAt)을 건드리지 않는다
+      const { createdAt, ...fields } = doc;
+      await db.collection('cafes').doc(editingDocId).update(fields);
+    }
+    formError.textContent = '';
+    endEdit();
+    nameInput.focus();
+    await loadCafes(); // 서버의 새 목록을 다시 받아 온다
+  } catch (error) {
+    console.error(error);
+    // 서버 규칙이 거절했거나, 인터넷이 끊겼을 때. 입력한 값은 그대로 둔다
+    formError.textContent =
+      error.code === 'permission-denied'
+        ? '서버가 저장을 거절했어요. 입력한 내용을 확인해 주세요.'
+        : '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+  } finally {
+    saving = false;
+    submitButton.disabled = false;
   }
 });
 
 render();
+loadCafes();

@@ -3,23 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>내 카페 노트</title>
+  <title>모두의 카페 노트</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <h1>☕ 내 카페 노트</h1>
+    <h1>☕ 모두의 카페 노트</h1>
+    <p class="notice">여기에 적은 내용은 <strong>방문한 모두에게 공개</strong>돼요. 개인 정보는 쓰지 마세요.</p>
+    <p id="load-status" class="load-status" role="status"></p>
 
     <!-- 추천 3곳: 별점이 높은 카페 -->
     <section>
       <h2>별점 높은 카페 3곳</h2>
       <div id="top-list" class="top-list"></div>
-      <p id="top-empty" class="empty-message">카페를 추가하면 여기에 추천이 나와요</p>
+      <p id="top-empty" class="empty-message">카페가 올라오면 여기에 추천이 나와요</p>
     </section>
 
     <!-- 카페 추가 폼 -->
     <section>
-      <h2>카페 추가</h2>
+      <h2 id="form-title">카페 추가</h2>
       <form id="cafe-form" class="cafe-form" novalidate>
         <label>카페명 (꼭 입력)
           <input id="name" type="text" placeholder="예: 블루보틀 성수">
@@ -44,19 +46,25 @@
           </select>
         </label>
         <button type="submit">추가</button>
+        <button type="button" id="cancel-edit" class="cancel-button" hidden>수정 취소</button>
       </form>
       <p id="form-error" class="form-error" role="alert"></p>
     </section>
 
-    <!-- 전체 목록 -->
+    <!-- 전체 목록 (최근 50개) -->
     <section>
-      <h2>내가 기록한 카페</h2>
+      <h2>올라온 카페 (최근 50개)</h2>
       <ul id="cafe-list" class="cafe-list"></ul>
-      <p id="list-empty" class="empty-message">아직 기록한 카페가 없어요</p>
+      <p id="list-empty" class="empty-message">아직 올라온 카페가 없어요</p>
     </section>
   </main>
 
+  <!-- Firebase: 인터넷의 공용 저장소와 이야기하는 도구 (구글 서버에서 받아 온다) -->
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="cafes.js"></script>
+  <script src="store.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

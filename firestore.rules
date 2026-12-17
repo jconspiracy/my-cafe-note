@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// 규칙 기록용 파일. Firebase 화면의 [Firestore Database > 규칙] 탭에 붙여 넣어 쓴다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 카페 한 건이 규칙에 맞는지 검사 (cafes.js의 makeCafe와 같은 기준)
+    // 만들 때와 고칠 때 모두 쓰는 공통 검사 (올린 시각 createdAt 조건은 따로 붙인다)
+    function validFields(d) {
+      return d.keys().hasOnly(['name', 'address', 'placeUrl', 'photoUrl', 'rating', 'createdAt'])
+        && d.keys().hasAll(['name', 'address', 'placeUrl', 'photoUrl', 'rating', 'createdAt'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 50
+        && d.address is string && d.address.size() <= 100
+        && d.placeUrl is string && d.placeUrl.size() <= 300
+        && (d.placeUrl == '' || d.placeUrl.matches('^https?://.*'))
+        && d.photoUrl is string && d.photoUrl.size() <= 300
+        && (d.photoUrl == '' || d.photoUrl.matches('^https?://.*'))
+        && d.rating is int && d.rating >= 1 && d.rating <= 5;
+    }
+
+    // 새로 만들 때: 올린 시각은 서버가 받은 시각이어야 한다
+    function validCafe(d) {
+      return validFields(d) && d.createdAt == request.time;
+    }
+
+    match /cafes/{cafeId} {
+      allow get: if true;
+      // 한 번에 최대 50개까지만 읽게 해서 무료 읽기 한도를 아낀다
+      allow list: if request.query.limit <= 50;
+      allow create: if validCafe(request.resource.data);
+      // 수정: 누구나 가능하다 (로그인이 없어서 누가 올렸는지 모르기 때문).
+      // 대신 만들 때와 같은 검사를 하고, 올린 시각은 바꾸지 못하게 한다
+      allow update: if validFields(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      // 삭제는 일반 사용자에게 허용하지 않는다
+      allow delete: if false;
+    }
+  }
+}

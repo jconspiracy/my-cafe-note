@@ -106,15 +106,21 @@ button:hover {
   gap: 8px;
 }
 
-.delete-button {
+.edit-button {
   padding: 4px 10px;
-  color: #999;
+  color: #3b6fd4;
   background: transparent;
+  white-space: nowrap;
 }
 
-.delete-button:hover {
+.edit-button:hover {
   color: white;
-  background: #d64545;
+  background: #3b6fd4;
+}
+
+.cancel-button {
+  color: #555;
+  background: #e3eaf6;
 }
 
 /* 추천 3곳 카드 */
@@ -160,4 +166,19 @@ button:hover {
   margin-top: 8px;
   font-size: 0.9rem;
   color: #1e5bb8;
+}
+
+/* 서버에서 불러오는 상태 안내 */
+.load-status {
+  color: #4a6a8a;
+  margin: 8px 0;
+}
+.load-status.error {
+  color: #c0392b;
+}
+.notice {
+  background: #fff8e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.9em;
 }
